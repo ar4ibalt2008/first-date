@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Для тебя 💌</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#3a1430;color:#fff3ee;font-family:system-ui,sans-serif;text-align:center}
+main{width:100%;max-width:400px}
+section{display:none}section.on{display:block}
+h1{font-size:2rem;margin:0 0 20px}
+p{font-size:1.1rem;line-height:1.6}
+label{display:block;text-align:left;margin:12px 0}
+input{display:block;width:100%;margin-top:4px;padding:12px;border:0;border-radius:12px;font:inherit;background:#fff3ee;color:#3a1430;color-scheme:light}
+button{width:100%;margin-top:14px;padding:15px;border:0;border-radius:99px;font:700 1.1rem system-ui,sans-serif;background:#ff7a8a;color:#2b0c23;cursor:pointer}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;z-index:2}
+dialog{border:0;border-radius:20px;padding:24px;max-width:340px;background:#fff3ee;color:#3a1430;text-align:center}
+dialog::backdrop{background:#000a}
+#sum{white-space:pre-line;background:#ffffff18;border-radius:16px;padding:16px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<main>
+  <section class="on">
+    <h1>Приглашаю тебя на свидание 🌹</h1>
+    <p>Только ты, я и вечер, который захочется запомнить.</p>
+    <button id="go">Погнали!</button>
+  </section>
+  <section>
+    <h1>Мини-анкета</h1>
+    <form id="f">
+      <label>Дата<input type="date" id="d" required></label>
+      <label>Время<input type="time" id="t" required></label>
+      <label>Город встречи<input id="city" required></label>
+      <label>Какой алкоголь любишь?<input id="drink" placeholder="или «не пью»" required></label>
+      <button>Далее</button>
+    </form>
+  </section>
+  <section>
+    <h1>Чем займёмся?</h1>
+    <button class="act">Гулять по пляжу 🌊</button>
+    <button class="act">На смотровую площадку 🌆</button>
+    <button class="act">В горы ⛰️</button>
+  </section>
+  <section>
+    <h1>Договорились 💖</h1>
+    <p id="sum"></p>
+    <p>Я уже жду этот день. С тобой даже обычная прогулка станет особенной. Ты очень красивая, а твоя улыбка — моя любимая часть плана.</p>
+    <button id="send">Отправить мне ответ 💌</button>
+  </section>
+</main>
+<dialog id="pop">
+  <p>Я помню, что тебе нравится импровизировать, поэтому я буду импровизировать. Но скучать ты точно не будешь 😉</p>
+  <button id="ok">Ок</button>
+</dialog>
+<script>
+const $=id=>document.getElementById(id),S=document.querySelectorAll('section');
+const show=i=>S.forEach((s,n)=>s.classList.toggle('on',n===i));
+const c=$('c'),x=c.getContext('2d');
+c.width=innerWidth;c.height=innerHeight;
+x.fillStyle='#c9a0b8';x.fillRect(0,0,c.width,c.height);
+x.fillStyle='#3a1430';x.textAlign='center';x.font='bold 40px system-ui';
+x.fillText('Сотри меня ✨',c.width/2,c.height/2);
+x.globalCompositeOperation='destination-out';x.lineWidth=70;x.lineCap='round';
+let last=null,moves=0;
+function scratch(e){
+  const p=[e.clientX*c.width/c.clientWidth,e.clientY*c.height/c.clientHeight];
+  x.beginPath();x.moveTo(...(last||p));x.lineTo(p[0]+.1,p[1]);x.stroke();last=p;
+  if(++moves%15)return;
+  const a=x.getImageData(0,0,c.width,c.height).data;let clear=0,all=0;
+  for(let i=3;i<a.length;i+=160){all++;if(!a[i])clear++}
+  if(clear/all>.45)c.remove();
+}
+c.onpointerdown=e=>{last=null;scratch(e)};
+c.onpointermove=scratch;
+c.onpointerleave=c.onpointerup=()=>last=null;
+const now=new Date();
+$('d').min=new Date(now-now.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+let plan='',answer='';
+$('go').onclick=()=>show(1);
+$('f').onsubmit=e=>{e.preventDefault();show(2)};
+document.querySelectorAll('.act').forEach(b=>b.onclick=()=>{plan=b.textContent;$('pop').showModal()});
+$('ok').onclick=()=>{
+  $('pop').close();
+  answer=`📅 ${$('d').value.split('-').reverse().join('.')} в ${$('t').value}\n📍 ${$('city').value}\n🥂 ${$('drink').value}\n✨ ${plan}`;
+  $('sum').textContent=answer.split('\n✨')[0];show(3);
+};
+$('send').onclick=async()=>{
+  const text='Я согласна! 💖\n'+answer;
+  if(navigator.share){try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}}
+  location.href='https://wa.me/?text='+encodeURIComponent(text);
+};
+</script>
+</body>
+</html>
